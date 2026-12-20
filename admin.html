@@ -67,10 +67,9 @@ async function show(){
  try{
   var r=await fetch(SB+'/rest/v1/artisans?select=*&approved=eq.false&order=created_at.asc',{headers:hdr()});
   if(r.status==401){signOut();return}
-  if(!r.ok)throw new Error('load');
+  if(!r.ok)throw new Error('load '+r.status);
   render(await r.json());
- }catch(e){$('note').className='msg err';$('note').textContent='Could not load profiles. Check your internet and try again.'}}
-
+}catch(e){$('note').className='msg err';$('note').textContent='Load failed: '+e.message}}
 function render(a){
  var box=$('rows');box.innerHTML='';
  $('note').className='msg';
