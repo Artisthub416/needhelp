@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Need Help?</title>
+<meta name="claude:search" content="Need Help? is a directory of local artisans in Nigeria such as plumbers, electricians, painters, carpenters and mechanics. Visitors search by state, town and area, then call or WhatsApp an artisan. Artisans join with a photo and description. Green, mobile-friendly design.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f7f5;--card:#fff;--tx:#14221a;--mu:#5d6b63;--pr:#0a7a3d;--bd:#d6e0d9;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#18231d;--tx:#eaf2ed;--mu:#9bb0a3;--pr:#3fcf80;--bd:#2a3a31;--on:#06210f}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#18231d;--tx:#eaf2ed;--mu:#9bb0a3;--pr:#3fcf80;--bd:#2a3a31;--on:#06210f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pr);color:var(--on);padding:20px 16px;text-align:center}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.tabs button.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:80px;resize:vertical}
+.go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--pr);color:var(--on);font:700 16px inherit;font-family:inherit;cursor:pointer}
+.msg{margin-top:10px;font-size:14px}.err{color:#d33}.ok{color:var(--pr)}
+.res{display:flex;gap:12px}
+.res img,.av{width:78px;height:78px;border-radius:10px;object-fit:cover;flex:none;background:var(--bd);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;color:var(--mu)}
+.res h3{margin:0;font-size:17px}.res .t{color:var(--pr);font-weight:600;font-size:14px}
+.res .l,.res .d{font-size:14px;color:var(--mu);margin:2px 0}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btns a{flex:1;text-align:center;padding:9px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--pr);color:var(--pr)}
+.btns a.w{background:var(--pr);color:var(--on)}
+.tag{font-size:11px;background:var(--bd);color:var(--mu);border-radius:6px;padding:1px 6px;margin-left:6px}
+.hide{display:none}
+</style></head><body>
+<header><h1>Need Help?</h1><p>Find a plumber, electrician, painter, carpenter, mechanic and more near you</p></header>
+<main>
+<div class="tabs"><button id="t1" class="on" onclick="show(1)">Find help</button><button id="t2" onclick="show(2)">Join as artisan</button></div>
+
+<section id="find">
+ <div class="card">
+  <label>State</label><select id="fs"></select>
+  <label>Town / city</label><input id="ft" placeholder="e.g. Ikeja">
+  <label>Area (optional)</label><input id="fa" placeholder="e.g. Allen Avenue">
+  <label>Trade</label><select id="fr"></select>
+  <button class="go" onclick="search()">Search</button>
+ </div>
+ <div id="out"></div>
+</section>
+
+<section id="join" class="hide">
+ <div class="card">
+  <label>Full name *</label><input id="jn">
+  <label>Phone / WhatsApp number *</label><input id="jp" type="tel" placeholder="08012345678">
+  <label>Trade *</label><select id="jr"></select>
+  <label>State *</label><select id="js"></select>
+  <label>Town / city *</label><input id="jt">
+  <label>Area *</label><input id="ja">
+  <label>Describe your work *</label><textarea id="jd" placeholder="Years of experience, what you do best…"></textarea>
+  <label>Your photo *</label><input id="jf" type="file" accept="image/*">
+  <button class="go" id="jb" onclick="join()">Create profile</button>
+  <div id="jm" class="msg"></div>
+ </div>
+</section>
+</main>
+<script>
+var STATES=["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT Abuja","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
+var TRADES=["Plumber","Electrician","Painter","Carpenter","Mechanic","Welder","Tiler","Bricklayer","AC technician","Generator repair","Phone repair","Tailor","Hair stylist","Cleaner","Other"];
+var KEY="needhelp_artisans",mem=[];
+var SAMPLES=[{name:"Sample Plumber",phone:"08000000001",trade:"Plumber",state:"Lagos",town:"Ikeja",area:"Allen Avenue",desc:"Pipe fitting, leaks and bathroom installs. Sample listing only.",photo:"",sample:1},{name:"Sample Electrician",phone:"08000000002",trade:"Electrician",state:"Lagos",town:"Ikeja",area:"Opebi",desc:"House wiring, sockets and inverter set-up. Sample listing only.",photo:"",sample:1}];
+function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return mem.length?mem:SAMPLES.slice()}
+function save(a){mem=a;try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+function opts(el,list,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+list.map(function(x){return'<option>'+x+'</option>'}).join('')}
+opts(fs,STATES);opts(js,STATES);opts(fr,TRADES,"Any trade");opts(jr,TRADES);
+function show(n){find.classList.toggle('hide',n!=1);join.classList.toggle('hide',n!=2);t1.className=n==1?'on':'';t2.className=n==2?'on':''}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function wa(p){p=p.replace(/\D/g,'');if(p[0]=='0')p='234'+p.slice(1);return p}
+function norm(s){return s.trim().toLowerCase()}
+function search(){
+ var a=load(),s=fs.value,t=norm(ft.value),ar=norm(fa.value),r=fr.value;
+ var m=a.filter(function(x){return x.state==s&&(!t||norm(x.town).indexOf(t)>-1)&&(!ar||norm(x.area).indexOf(ar)>-1)&&(!r||x.trade==r)});
+ if(!m.length){out.innerHTML='<div class="card">No artisans found yet. Try a wider area or another trade.</div>';return}
+ out.innerHTML=m.map(function(x){
+  var img=x.photo?'<img src="'+x.photo+'" alt="">':'<div class="av">'+esc(x.name[0])+'</div>';
+  return'<div class="card res">'+img+'<div style="flex:1;min-width:0"><h3>'+esc(x.name)+(x.sample?'<span class="tag">Sample</span>':'')+'</h3><div class="t">'+esc(x.trade)+'</div><div class="l">'+esc(x.area)+', '+esc(x.town)+', '+esc(x.state)+'</div><div class="d">'+esc(x.desc)+'</div><div class="btns"><a href="tel:'+esc(x.phone)+'">Call</a><a class="w" target="_blank" rel="noopener" href="https://wa.me/'+wa(x.phone)+'">WhatsApp</a></div></div></div>'}).join('')}
+function small(file,cb){
+ var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){
+  var k=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};
+  im.onerror=function(){cb('')};im.src=fr.result};fr.onerror=function(){cb('')};fr.readAsDataURL(file)}
+function join(){
+ var f=jf.files[0],miss=[];
+ if(!jn.value.trim())miss.push('name');
+ if(jp.value.replace(/\D/g,'').length<10)miss.push('a valid phone number');
+ if(!jt.value.trim())miss.push('town');
+ if(!ja.value.trim())miss.push('area');
+ if(!jd.value.trim())miss.push('a description of your work');
+ if(!f)miss.push('your photo');
+ if(miss.length){jm.className='msg err';jm.textContent='Please add: '+miss.join(', ')+'.';return}
+ jb.disabled=true;jb.textContent='Saving…';
+ small(f,function(p){
+  if(!p){jm.className='msg err';jm.textContent='That photo could not be read. Please pick another.';jb.disabled=false;jb.textContent='Create profile';return}
+  var a=load().filter(function(x){return !x.sample});
+  a.push({name:jn.value.trim(),phone:jp.value.trim(),trade:jr.value,state:js.value,town:jt.value.trim(),area:ja.value.trim(),desc:jd.value.trim(),photo:p});
+  save(a);jm.className='msg ok';jm.textContent='Profile created! You can now be found in '+js.value+'.';
+  jb.disabled=false;jb.textContent='Create profile';
+  [jn,jp,jt,ja,jd,jf].forEach(function(e){e.value=''})})}
+</script>
+</body></html>
