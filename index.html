@@ -35,7 +35,7 @@ textarea{min-height:80px;resize:vertical}
 <main>
 <div class="tabs"><button id="t1" class="on" onclick="show(1)">Find help</button><button id="t2" onclick="show(2)">Join as artisan</button></div>
 
-<section id="find">
+<section id="sec-find">
  <div class="card">
   <label>State</label><select id="fs"></select>
   <label>Town / city</label><input id="ft" placeholder="e.g. Ikeja">
@@ -46,7 +46,7 @@ textarea{min-height:80px;resize:vertical}
  <div id="out"></div>
 </section>
 
-<section id="join" class="hide">
+<section id="sec-join" class="hide">
  <div class="card">
   <label>Full name *</label><input id="jn">
   <label>Phone / WhatsApp number *</label><input id="jp" type="tel" placeholder="08012345678">
@@ -70,7 +70,7 @@ function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}ca
 function save(a){mem=a;try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
 function opts(el,list,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+list.map(function(x){return'<option>'+x+'</option>'}).join('')}
 opts(fs,STATES);opts(js,STATES);opts(fr,TRADES,"Any trade");opts(jr,TRADES);
-function show(n){find.classList.toggle('hide',n!=1);join.classList.toggle('hide',n!=2);t1.className=n==1?'on':'';t2.className=n==2?'on':''}
+function show(n){document.getElementById('sec-find').classList.toggle('hide',n!=1);document.getElementById('sec-join').classList.toggle('hide',n!=2);t1.className=n==1?'on':'';t2.className=n==2?'on':''}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function wa(p){p=p.replace(/\D/g,'');if(p[0]=='0')p='234'+p.slice(1);return p}
 function norm(s){return s.trim().toLowerCase()}
