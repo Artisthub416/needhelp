@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Review profiles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{box-sizing:border-box;--bg:#f4f7f5;--card:#fff;--tx:#14221a;--mu:#5d6b63;--pr:#0a7a3d;--bd:#d6e0d9;--on:#fff;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#18231d;--tx:#eaf2ed;--mu:#9bb0a3;--pr:#3fcf80;--bd:#2a3a31;--on:#06210f;--bad:#ff6b6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pr);color:var(--on);padding:18px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:20px}
+header button{background:transparent;border:1px solid var(--on);color:var(--on);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:14px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:90px;resize:vertical}
+button.go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--pr);color:var(--on);font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{margin:10px 0;font-size:14px}.err{color:var(--bad)}.ok{color:var(--pr)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
+.tabs button.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+#find{margin-bottom:4px}
+.pend{display:flex;gap:12px}
+.pend img{width:88px;height:88px;border-radius:10px;object-fit:cover;flex:none;background:var(--bd)}
+.pend h3{margin:0;font-size:17px}
+.pend .t{color:var(--pr);font-weight:600;font-size:14px}
+.pend .l,.pend .d{font-size:14px;color:var(--mu);margin:2px 0;overflow-wrap:anywhere}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns button{flex:1;padding:11px;border-radius:10px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.btns .yes{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.btns .no{color:var(--bad);border-color:var(--bad)}
+.hide{display:none}
+</style></head><body>
+<header><h1>Review profiles</h1><button id="out" class="hide">Sign out</button></header>
+<main>
+ <div id="login" class="card">
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username">
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <button class="go" id="lb">Sign in</button>
+  <div id="lm" class="msg"></div>
+ </div>
+ <div id="list" class="hide">
+  <div class="tabs"><button id="t1" class="on">Waiting</button><button id="t2">Approved</button></div>
+  <input id="find" class="hide" type="search" placeholder="Search name, phone, trade or town">
+  <div id="note" class="msg"></div>
+  <div id="rows"></div>
+ </div>
+</main>
+<script>
+var SB='https://wogxxvitqwxypyqiivpl.supabase.co';
+var KEY='PASTE_YOUR_ANON_KEY_HERE';
+var tok=null,tab='pending',cache=[];
+var FIELDS=[['name','Name'],['phone','Phone'],['trade','Trade'],['state','State'],['town','Town / city'],['area','Area'],['description','Description']];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function hdr(extra){var h={apikey:KEY,Authorization:'Bearer '+tok};for(var k in extra)h[k]=extra[k];return h}
+function bad(t){$('note').className='msg err';$('note').textContent=t}
+
+async function signIn(){
+ $('lb').disabled=true;$('lm').className='msg';$('lm').textContent='';
+ try{
+  var r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})});
+  var j=await r.json();
+  if(!r.ok||!j.access_token)throw new Error('login');
+  tok=j.access_token;
+  try{sessionStorage.setItem('adm',tok)}catch(e){}
+  show();
+ }catch(e){$('lm').className='msg err';$('lm').textContent='Wrong email or password.'}
+ $('lb').disabled=false}
+
+function signOut(){tok=null;try{sessionStorage.removeItem('adm')}catch(e){}
+ $('login').className='card';$('list').className='hide';$('out').className='hide';$('pw').value=''}
+
+function show(){$('login').className='hide';$('list').className='';$('out').className='';load()}
+
+function setTab(t){
+ tab=t;$('t1').className=t=='pending'?'on':'';$('t2').className=t=='approved'?'on':'';
+ $('find').value='';$('find').className=t=='approved'?'':'hide';load()}
+
+async function load(){
+ $('note').className='msg';$('note').textContent='Loading…';$('rows').innerHTML='';
+ var q=tab=='pending'?'approved=eq.false&order=created_at.asc':'approved=eq.true&order=created_at.desc&limit=300';
+ try{
+  var r=await fetch(SB+'/rest/v1/artisans?select=*&'+q,{headers:hdr()});
+  if(r.status==401){signOut();return}
+  if(!r.ok)throw new Error('load '+r.status);
+  cache=await r.json();render();
+ }catch(e){bad('Load failed: '+e.message)}}
+
+function render(){
+ var box=$('rows');box.innerHTML='';
+ var s=$('find').value.trim().toLowerCase();
+ var a=cache.filter(function(p){return !s||[p.name,p.phone,p.trade,p.town,p.area,p.state].join(' ').toLowerCase().indexOf(s)>-1});
+ $('note').className='msg';
+ $('note').textContent=a.length?a.length+(tab=='pending'?' waiting for review':' approved'):(tab=='pending'?'Nothing waiting for review.':'No approved profiles found.');
+ a.forEach(function(p){var c=document.createElement('div');c.className='card pend';fill(c,p);box.appendChild(c)})}
+
+function fill(c,p){
+ var b=tab=='pending'
+  ?'<button class="yes" data-a="approve">Approve</button><button class="no" data-a="delete">Reject</button>'
+  :'<button data-a="edit">Edit</button><button data-a="hide">Hide</button><button class="no" data-a="delete">Delete</button>';
+ var img=(typeof p.photo_url=='string'&&p.photo_url.indexOf(SB+'/storage/')==0)?'<img src="'+esc(p.photo_url)+'" alt="">':'<img alt="">';
+ c.innerHTML=img+'<div style="flex:1;min-width:0">'
+  +'<h3>'+esc(p.name)+'</h3><div class="t">'+esc(p.trade)+'</div>'
+  +'<div class="l">'+esc(p.area)+', '+esc(p.town)+', '+esc(p.state)+'</div>'
+  +'<div class="l">'+esc(p.phone)+'</div><div class="d">'+esc(p.description)+'</div>'
+  +'<div class="btns">'+b+'</div></div>';
+ c.querySelectorAll('.btns button').forEach(function(x){x.onclick=function(){act(p,x.getAttribute('data-a'),c)}})}
+
+function editForm(c,p){
+ var h='<div style="flex:1;min-width:0">';
+ FIELDS.forEach(function(f){
+  h+='<label>'+f[1]+'</label>'+(f[0]=='description'
+   ?'<textarea data-f="description" maxlength="500">'+esc(p.description)+'</textarea>'
+   :'<input data-f="'+f[0]+'" value="'+esc(p[f[0]])+'">')});
+ h+='<div class="msg">State must be spelled exactly as it appears in the site\'s state list, or searches will not find this profile.</div>'
+  +'<div class="btns"><button class="yes sv">Save changes</button><button class="cn">Cancel</button></div></div>';
+ c.innerHTML=h;
+ c.querySelector('.cn').onclick=function(){fill(c,p)};
+ c.querySelector('.sv').onclick=async function(){
+  var d={},miss=false;
+  c.querySelectorAll('[data-f]').forEach(function(e){var v=e.value.trim();if(!v)miss=true;d[e.getAttribute('data-f')]=v});
+  if(miss){bad('Fill in every field before saving.');return}
+  var bs=c.querySelectorAll('button');bs.forEach(function(b){b.disabled=true});
+  try{
+   var row=await send(p,'PATCH',d);
+   for(var k in row)p[k]=row[k];
+   $('note').className='msg ok';$('note').textContent='Saved.';
+   fill(c,p);
+  }catch(e){bs.forEach(function(b){b.disabled=false});fail(e)}}}
+
+async function send(p,method,body){
+ var o={method:method,headers:hdr({Prefer:'return=representation'})};
+ if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
+ var r=await fetch(SB+'/rest/v1/artisans?id=eq.'+encodeURIComponent(p.id),o);
+ if(r.status==401){signOut();throw new Error('expired')}
+ if(!r.ok)throw new Error('act');
+ var j=await r.json();
+ if(!j.length)throw new Error('blocked');
+ return j[0]}
+
+function fail(e){bad(e.message=='expired'?'Session ended. Sign in again.':e.message=='blocked'?'Not allowed. Check the Supabase policies.':'That did not work. Try again.')}
+
+async function act(p,what,c){
+ if(what=='edit'){editForm(c,p);return}
+ if(what=='delete'&&!confirm('Delete '+p.name+"'s profile? This cannot be undone."))return;
+ var bs=c.querySelectorAll('button');bs.forEach(function(b){b.disabled=true});
+ try{
+  if(what=='delete')await send(p,'DELETE');
+  else await send(p,'PATCH',{approved:what=='approve'});
+  cache=cache.filter(function(x){return x.id!=p.id});
+  render();
+ }catch(e){bs.forEach(function(b){b.disabled=false});fail(e)}}
+
+$('lb').onclick=signIn;$('out').onclick=signOut;
+$('t1').onclick=function(){setTab('pending')};
+$('t2').onclick=function(){setTab('approved')};
+$('find').oninput=render;
+$('pw').addEventListener('keydown',function(e){if(e.key=='Enter')signIn()});
+try{var s=sessionStorage.getItem('adm');if(s){tok=s;show()}}catch(e){}
+</script>
+</body></html>
